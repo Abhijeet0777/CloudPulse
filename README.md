@@ -1,71 +1,84 @@
 # CloudPulse
 
-A small operations dashboard for keeping a manual inventory of cloud services and tracking incidents against them. Each account owns an independent workspace. No cloud credentials are required.
+Track cloud resources, investigate open incidents, and see what changed across AWS, Azure, and Google Cloud. Each account has its own inventory. You enter resource status manually, so you can try the full workflow without connecting a cloud account.
 
-## Try it
+**[Download the offline demo](https://github.com/Abhijeet0777/CloudPulse/raw/refs/heads/main/docs/CloudPulse-demo.zip)** · [Quick start](#quick-start) · [Architecture](#architecture) · [API guide](docs/api.md) · [Tests](#tests) · [Code0](#code0-development-log)
 
-Use Node.js 22.14+ or 24 LTS, npm and MongoDB Community on the same machine. From the repository root run
+![CloudPulse sample workspace with six running resources, two in maintenance, one stopped and two open incidents](docs/overview.svg)
+
+## Try it in one minute
+
+Unzip the [demo](https://github.com/Abhijeet0777/CloudPulse/raw/refs/heads/main/docs/CloudPulse-demo.zip) and open `CloudPulse.html` in a browser. The sample workspace runs entirely in memory. Refresh to reset it.
+
+1. In **Resources**, search for `api-gateway` and try to delete it. An open incident blocks deletion.
+2. In **Incidents**, filter by **Open** and resolve **High error rate**.
+3. Open **Activity** to see the resolution, then return to **Overview**. The open count drops from two to one.
+
+The dashboard shows a seven-day incident trend and the share of resources currently marked **Running**. The percentage measures the current inventory, not uptime.
+
+## Quick start
+
+For persistent workspaces, install **Node.js 22.14+** and **MongoDB Community**. Start MongoDB on port 27017, then run the following commands.
 
 ```sh
+git clone https://github.com/Abhijeet0777/CloudPulse.git
+cd CloudPulse
 npm ci
-npm test
 npm run build
-```
-
-Open **dist/CloudPulse.html** in a modern browser for an interactive, offline demonstration. All changes in this mode are temporary.
-
-For the full application, start MongoDB on 127.0.0.1 port 27017. On macOS with the Homebrew MongoDB Community formula installed, run
-
-```sh
-brew services start mongodb/brew/mongodb-community
-npm run test:db
 npm start
 ```
 
-Visit http://127.0.0.1:4173 and create an account with an email and a password of 10–128 characters. Refresh after adding a resource to verify persistence. Use **Explore sample data** on the sign-in screen for a temporary workspace. Rebuild after frontend changes.
+Open [CloudPulse on port 4173](http://127.0.0.1:4173) and create an account. Add a resource, refresh the page, and confirm it remains in your inventory. Rebuild after frontend changes.
 
-The server reads MONGODB_URI (default mongodb://127.0.0.1:27017/cloudpulse), HOST (127.0.0.1) and PORT (4173) from the environment. Keep credentials out of Git. For production use HTTPS and NODE_ENV=production for secure cookies. The integration test always uses a randomly named local test database and removes that database on completion.
+<details>
+<summary>Configuration and local MongoDB setup</summary>
 
-## One-minute demo
+On macOS with MongoDB Community installed through Homebrew, run `brew services start mongodb/brew/mongodb-community`.
 
-1. Open the sample workspace. Nine resources across three providers appear in the inventory, with six running and two incidents open. Hover over the chart to inspect daily report counts.
-2. Add a resource named billing-api with provider AWS, region ap-south-1 and status Running. Search for it under Resources and edit the status to Maintenance.
-3. Under Incidents, report a High severity incident titled Payment timeouts for billing-api. Try deleting billing-api. The app blocks deletion while an incident is open.
-4. Resolve the incident, delete the resource and open Activity. The resolved incident retains the original resource name. Refresh to reset the sample.
-
-## Design
-
-- React and Tailwind CSS render the forms, inventory, searchable incident log and activity feed. Recharts plots the last seven local calendar days. The ring shows the fraction currently marked Running, not measured uptime.
-- Express serves the Vite build and JSON endpoints from the same origin. The browser sends a random session cookie. The server stores its SHA-256 digest and an eight-hour expiry. Passwords use scrypt with a fresh random salt. Signing in replaces the previous session.
-- Mongoose stores each user's board in one MongoDB document. A unique email index prevents duplicate accounts. Reads use the authenticated owner. Writes also require the current board revision. Simultaneous edits cannot silently overwrite each other.
-- domain.js validates commands and returns a new board with its activity entry. A failed command leaves the original untouched. The demo runs this code in memory. The server always repeats validation for real requests.
-
-| Method | API path | Purpose |
+| Environment variable | Default | Purpose |
 | --- | --- | --- |
-| POST | /api/register, /api/login | Establish a session |
-| POST | /api/logout | Invalidate the session |
-| GET | /api/board | Fetch the current workspace |
-| POST | /api/resources | Create a resource |
-| PUT, DELETE | /api/resources/:id | Replace or remove a resource |
-| POST | /api/incidents | Link an incident to a resource |
-| PATCH | /api/incidents/:id | Resolve an incident |
+| `MONGODB_URI` | `mongodb://127.0.0.1:27017/cloudpulse` | Application database |
+| `HOST` | `127.0.0.1` | Network interface |
+| `PORT` | `4173` | HTTP port |
+| `NODE_ENV` | Unset | Setting `production` requires HTTPS for session cookies |
 
-Send application/json for all writes. Board mutations require revision. An incident resolution also requires resolved set to true. A stale revision returns HTTP 409. Refresh before retrying.
+Pass variables through the shell. Keep database credentials out of Git.
 
-## Verification and limitations
+</details>
 
-- npm test covers validation, lifecycle rules, password verification, React server rendering and Express requests with a stub store. All 15 checks passed locally.
-- npm run test:db exercises the HTTP API against MongoDB, including registration, login, stale updates, resolution, deletion, logout and account separation. The integration test passed against local MongoDB on 30 December 2026.
-- Browser smoke test on the running app passed. Resolving the sample High error rate incident updated Activity and reduced the open count from two to one.
-- Status changes are manual. There is no live provider integration, team sharing, password recovery or automatic polling. Only the latest 100 activity entries are kept. A single document suits small inventories. Large workloads would need separate collections and pagination.
-- Before public hosting add rate limiting, review dependency updates and configure HTTPS, secrets and database access controls.
+## Architecture
+
+| Component | Responsibility |
+| --- | --- |
+| [React interface](src/App.jsx) | Search, filter and sort records, edit resources, and report or resolve incidents. Tailwind CSS handles layout. |
+| [Dashboard](src/Insights.jsx) | Calculate health totals and plot daily reports with Recharts. |
+| [Shared rules](domain.js) | Validate changes, protect resources with open incidents, and preserve names in incident history. |
+| [Express API](server/app.js) | Serve the Vite build, authenticate requests, and save one board per account through Mongoose. |
+| [Authentication](server/auth.js) | Salt and hash passwords with scrypt. The server stores only a digest of each random session token. |
+
+**What happens if two tabs edit the same board?** Each write includes the revision the user saw. MongoDB applies the change only if that revision still matches. A competing edit returns `409 Conflict`, keeping the first change intact. [See the request format and recovery steps](docs/api.md#conflicts).
+
+## Tests
+
+| Command | Coverage | Verified result |
+| --- | --- | --- |
+| `npm test` | [Domain rules](tests/unit.js), [Express routes](tests/routes.js) and [React rendering](tests/render.js) | 15 passed |
+| `npm run test:db` | [HTTP and MongoDB integration](tests/integration.js) covering login, account isolation, conflicts, incident resolution and logout | 1 passed |
+
+The integration test creates and removes a randomly named local database on port 27017. It ignores `MONGODB_URI`. A browser check also confirmed that resolving an incident updates the activity feed and dashboard count.
 
 ## Code0 development log
 
-CodeZero 2.3.9 in VS Code was used for local Git Tree diff reviews. Codex assisted with implementation and tests. CodeZero chat had no connected provider, and the local repository had no remote for graph indexing. The following work used CodeZero's review tools without AI-generated suggestions from CodeZero.
+The following reviews used **CodeZero 2.3.9** in VS Code. Git Tree provided the diffs, and Codex assisted with implementation and tests. CodeZero chat was not connected during these reviews.
 
-| Development activity | How Git Tree helped | Independent verification and outcome |
-| --- | --- | --- |
-| Account isolation | Comparing both changed sections in tests/integration.js showed when the second account attempted deletion relative to the owner's deletion. The previous ordering allowed a missing resource to give a misleading 404. | Moved the check before deletion, restored the owner's cookie and checked that the resource still exists. Reproduced the sequence in a separate Express test using an in-memory store. It passed. The live MongoDB test also passed. |
-| Concurrent updates | The tests/routes.js diff placed the existing stale-request assertion beside the simulated race. This made it possible to distinguish rejection before a write from a failed conditional write. | Checked that updateOne was called once with revision 4 and attempted revision 5. Simulating zero modified documents returned HTTP 409 and left the snapshot intact. The regression test passed. |
-| Incident history | The tests/unit.js diff showed both resolution steps and the rename in sequence. This helped check that the test used one resource ID despite the two names. | Ran the test with two incidents. After one resolution deletion returned 409. After both resolutions it succeeded and retained the two names recorded at report time. |
+- **Account isolation.** Comparing the two sections of the integration test revealed that the second account attempted deletion after the owner had already removed the resource. I moved the check earlier and verified that the owner could still retrieve the record. Both the Express and MongoDB tests passed.
+- **Concurrent updates.** The route diff showed where the existing stale-request test stopped. I added a race between the initial read and the database write, then verified one conditional write attempt, a `409` response and an unchanged original board.
+- **Incident history.** Reviewing the rename and resolution steps together helped me check that both incidents referenced the same resource ID. The test confirmed that deletion remained blocked until both incidents closed and that each retained its original resource name.
+
+[Review the test changes](https://github.com/Abhijeet0777/CloudPulse/commit/06c6599)
+
+## Scope and limitations
+
+CloudPulse is a manual inventory for individual accounts. It has no provider polling, shared workspaces or password recovery. Activity retains the latest 100 changes. Storing a board in one document suits small inventories. Larger deployments would need separate collections and pagination.
+
+Before exposing the API publicly, add rate limiting, review dependencies, configure HTTPS and restrict database access.

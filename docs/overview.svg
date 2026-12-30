@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="354" viewBox="0 0 1200 354" role="img" aria-labelledby="title desc">
+  <title id="title">CloudPulse · Cloud inventory and incident tracking</title>
+  <desc id="desc">Sample workspace with nine resources. Six running, two in maintenance and one stopped. Two incidents are open.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1">
+      <stop stop-color="#151831"/><stop offset="1" stop-color="#28234e"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ada8ff" opacity=".20"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="354" rx="22" fill="url(#sky)"/>
+  <rect width="1200" height="354" rx="22" fill="url(#dots)"/>
+  <g font-family="Arial,Helvetica,sans-serif" fill="#fafaff">
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="5">
+      <path stroke="#ada4ff" d="M67 121a17 17 0 0 1 1-34a24 24 0 0 1 46 4a15 15 0 0 1 0 30h-5"/>
+      <path stroke="#55e3c2" d="M54 111h20l7-13 9 27 8-17h20"/>
+    </g>
+    <text x="150" y="122" font-size="62" font-weight="700" letter-spacing="-2">CloudPulse</text>
+    <text x="52" y="181" font-size="27" fill="#dad9f4">Cloud inventory and incident tracking</text>
+    <path d="M52 219h504" stroke="#474569"/>
+    <g font-size="21" fill="#c3bff6">
+      <text x="52" y="270">MongoDB</text><text x="202" y="270">Express</text>
+      <text x="340" y="270">React</text><text x="454" y="270">Node.js</text>
+    </g>
+    <g fill="#8b80f9"><circle cx="174" cy="263" r="3"/><circle cx="311" cy="263" r="3"/><circle cx="426" cy="263" r="3"/></g>
+    <rect x="625" y="34" width="533" height="286" rx="18" fill="#171a34" stroke="#494672"/>
+    <text x="661" y="80" font-size="17" letter-spacing="2.3" font-weight="bold" fill="#bdb9ed">SAMPLE WORKSPACE</text>
+    <g fill="none" stroke-width="16" transform="rotate(-90 750 191)">
+      <circle cx="750" cy="191" r="76" stroke="#939cb9"/>
+      <circle cx="750" cy="191" r="76" stroke="#f4bb60" stroke-dasharray="424.47 478"/>
+      <circle cx="750" cy="191" r="76" stroke="#47dbb8" stroke-dasharray="318.35 478"/>
+    </g>
+    <text x="750" y="198" text-anchor="middle" font-size="42" font-weight="bold">9</text>
+    <text x="750" y="224" text-anchor="middle" font-size="17" fill="#c5c8e1">resources</text>
+    <g font-size="21">
+      <circle cx="879" cy="126" r="6" fill="#47dbb8"/><text x="897" y="133">Running</text>
+      <circle cx="879" cy="166" r="6" fill="#f4bb60"/><text x="897" y="173">Maintenance</text>
+      <circle cx="879" cy="206" r="6" fill="#939cb9"/><text x="897" y="213">Stopped</text>
+      <path d="M873 234h247" stroke="#424666"/>
+      <text x="874" y="269" fill="#ffa2b5">Open incidents</text>
+      <g text-anchor="end" font-weight="bold"><text x="1118" y="133">6</text><text x="1118" y="173">2</text><text x="1118" y="213">1</text><text x="1118" y="269" fill="#ffa2b5">2</text></g>
+    </g>
+  </g>
+</svg>
