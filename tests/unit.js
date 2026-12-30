@@ -62,3 +62,14 @@ test('salted password verification',async()=>{
   assert.ok(await verify(password,stored))
   assert.equal(await verify('incorrect',stored),false)
 })
+
+test('every incident must be resolved before deletion, even after a rename', () => {
+  const renamed = change(active, 'PUT', path, {...resource, name: 'API v2'})
+  const second = change(renamed, 'POST', '/incidents', {...report, title: 'Slow responses'})
+  const partial = change(second, 'PATCH', incident, {resolved: true})
+  assert.throws(() => change(partial, 'DELETE', path), {status: 409})
+  const closed = change(partial, 'PATCH', '/incidents/' + second.incidents[0].id, {resolved: true})
+  const final = change(closed, 'DELETE', path)
+  assert.deepEqual(final.incidents.map(i => i.name), ['API v2', 'API'])
+  assert.equal(final.resources.length, 0)
+})

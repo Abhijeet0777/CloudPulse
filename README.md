@@ -54,17 +54,17 @@ Send application/json for all writes. Board mutations require revision. An incid
 
 ## Verification and limitations
 
-- npm test covers validation, lifecycle rules, password verification, React server rendering and Express requests with a stub store. All 12 checks passed locally.
+- npm test covers validation, lifecycle rules, password verification, React server rendering and Express requests with a stub store. All 15 checks passed locally.
 - npm run test:db exercises the HTTP API against MongoDB, including registration, login, stale updates, resolution, deletion, logout and account separation. Local connection permissions prevented completion in the build environment. Live database and browser interaction checks remain pending.
 - Status changes are manual. There is no live provider integration, team sharing, password recovery or automatic polling. Only the latest 100 activity entries are kept. A single document suits small inventories. Large workloads would need separate collections and pagination.
 - Before public hosting add rate limiting, review dependency updates and configure HTTPS, secrets and database access controls.
 
 ## Code0 development log
 
-CodeZero is installed. Development sessions and independent verification are pending. No Code0-assisted changes are claimed yet.
+CodeZero 2.3.9 in VS Code was used for local Git Tree diff reviews. Codex assisted with implementation and tests. CodeZero chat had no connected provider, and the local repository had no remote for graph indexing. The following work used CodeZero's review tools without AI-generated suggestions from CodeZero.
 
-| Planned activity | Independent check | Outcome |
+| Development activity | How Git Tree helped | Independent verification and outcome |
 | --- | --- | --- |
-| Review concurrent resource edits | Submit the same revision twice and check for HTTP 409 | Pending |
-| Review incident deletion rules | Reproduce blocked deletion and retry after resolution | Pending |
-| Review authentication test coverage | Check logout and isolation using two accounts | Pending |
+| Account isolation | Comparing both changed sections in tests/integration.js showed when the second account attempted deletion relative to the owner's deletion. The previous ordering allowed a missing resource to give a misleading 404. | Moved the check before deletion, restored the owner's cookie and checked that the resource still exists. Reproduced the sequence in a separate Express test using an in-memory store. It passed. Live MongoDB verification is pending. |
+| Concurrent updates | The tests/routes.js diff placed the existing stale-request assertion beside the simulated race. This made it possible to distinguish rejection before a write from a failed conditional write. | Checked that updateOne was called once with revision 4 and attempted revision 5. Simulating zero modified documents returned HTTP 409 and left the snapshot intact. The regression test passed. |
+| Incident history | The tests/unit.js diff showed both resolution steps and the rename in sequence. This helped check that the test used one resource ID despite the two names. | Ran the test with two incidents. After one resolution deletion returned 409. After both resolutions it succeeded and retained the two names recorded at report time. |

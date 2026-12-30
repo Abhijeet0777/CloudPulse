@@ -34,6 +34,12 @@ test('MongoDB account isolation, login, stale updates, incident lifecycle and lo
   const item={name:'test',provider:'AWS',region:'ap-south-1',status:'Running',revision:0}
   const board=await send('POST','resources',item)
   const id=board.resources[0].id
+  // Exercise isolation while the target resource still exists for its owner.
+  const ownerCookie = cookie
+  assert.equal((await send('POST','register',{...account,email:'second@example.org'})).activity.length,0)
+  await send('DELETE','resources/'+id,{revision:0},404)
+  cookie = ownerCookie
+  assert.equal((await send('GET','board')).resources[0].id,id)
   await send('POST','resources',{...item,name:'stale'},409)
   await send('PUT','resources/'+id,{...item,status:'Stopped',revision:1})
   const open=await send('POST','incidents',{title:'Outage',severity:'High',resourceId:id,revision:2})
@@ -43,6 +49,4 @@ test('MongoDB account isolation, login, stale updates, incident lifecycle and lo
   assert.equal((await send('GET','board')).activity.length,5)
   await send('POST','logout',{})
   await send('GET','board',undefined,401)
-  assert.equal((await send('POST','register',{...account,email:'second@example.org'})).activity.length,0)
-  await send('DELETE','resources/'+id,{revision:0},404)
 })
